@@ -30,6 +30,9 @@ jobs:
       - name: Install app icon
         run: cp -r assets/icon/android/mipmap-mdpi assets/icon/android/mipmap-hdpi assets/icon/android/mipmap-xhdpi assets/icon/android/mipmap-xxhdpi assets/icon/android/mipmap-xxxhdpi android/app/src/main/res/
 
+      - name: Remove generated default test
+        run: rm -f test/widget_test.dart
+
       - name: Flutter pub get
         run: flutter pub get
 
