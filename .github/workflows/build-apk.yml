@@ -1,0 +1,54 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android project files
+        run: flutter create --org com.mosha --project-name quran_app --platforms android .
+
+      - name: Apply AndroidManifest (Arabic label + INTERNET permission)
+        run: cp ci/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+
+      - name: Install app icon
+        run: cp -r assets/icon/android/mipmap-mdpi assets/icon/android/mipmap-hdpi assets/icon/android/mipmap-xhdpi assets/icon/android/mipmap-xxhdpi assets/icon/android/mipmap-xxxhdpi android/app/src/main/res/
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-app-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Create GitHub release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: قرآن كريم v1.0.${{ github.run_number }}
+          body: APK جاهز للتثبيت مباشرة على أندرويد. حمّل app-release.apk من الأسفل.
+          files: build/app/outputs/flutter-apk/app-release.apk
